@@ -176,3 +176,11 @@ Omezení této práce:
 - Odvolávání certifikátů (CRL, OCSP) se netestovalo. Nástroj `socat`, který přenáší SST, CRL nekontroluje.
 - Rotace se provádí skriptem, ne automaticky.
 - Měření pocházejí z jednoho počítače.
+
+## Zdroje
+
+- MariaDB Documentation: [Securing Communications in Galera Cluster](https://mariadb.com/docs/galera-cluster/galera-security/securing-communications-in-galera-cluster)
+- MariaDB Documentation: [Encryption vs Authentication in Galera Cluster](https://mariadb.com/docs/galera-cluster/galera-security/encryption-vs-authentication-in-galera-cluster)
+- Medium (@x0goe): [How to set up MariaDB Galera Cluster for high availability](https://medium.com/@x0goe/how-to-set-up-mariadb-galera-cluster-for-high-availability-3e4ffcda7035)
+
+Druhý zdroj upozorňuje, že režim `wsrep_ssl_mode=SERVER` šifruje bez ověření druhé strany. MariaDB 12.3.4 použitá v této práci tuto proměnnou nemá a připojení na port 4567 bez certifikátu odmítla.

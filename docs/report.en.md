@@ -176,3 +176,11 @@ Limitations of this work:
 - Certificate revocation (CRL, OCSP) was not tested. The `socat` tool, which carries SST, does not check CRLs.
 - Rotation is run by a script, not automatically.
 - The measurements come from a single computer.
+
+## Sources
+
+- MariaDB Documentation: [Securing Communications in Galera Cluster](https://mariadb.com/docs/galera-cluster/galera-security/securing-communications-in-galera-cluster)
+- MariaDB Documentation: [Encryption vs Authentication in Galera Cluster](https://mariadb.com/docs/galera-cluster/galera-security/encryption-vs-authentication-in-galera-cluster)
+- Medium (@x0goe): [How to set up MariaDB Galera Cluster for high availability](https://medium.com/@x0goe/how-to-set-up-mariadb-galera-cluster-for-high-availability-3e4ffcda7035)
+
+The second source warns that the `wsrep_ssl_mode=SERVER` mode encrypts without verifying the peer. The MariaDB 12.3.4 used in this work has no such variable and rejected a connection to port 4567 without a certificate.
