@@ -1,0 +1,91 @@
+name: galera-x509
+
+x-node: &node
+  image: mariadb:12.3.4
+  entrypoint: ["bash", "/scripts/start-node.sh"]
+  environment: &env
+    # No root password anywhere: initdb/01-auth.sql switches root to unix_socket.
+    MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+    MARIADB_ROOT_HOST: localhost
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb -uroot -N -e \"SHOW STATUS LIKE 'wsrep_local_state_comment'\" | grep -q Synced"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
+
+services:
+  # One-shot job: creates both CAs and all certificates, then exits.
+  certs:
+    image: mariadb:12.3.4
+    entrypoint: ["bash", "/scripts/gen-certs.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ca:/out/ca
+      - certs-galera1:/out/galera1
+      - certs-galera2:/out/galera2
+      - certs-galera3:/out/galera3
+      - certs-client:/out/client
+
+  galera1:
+    <<: *node
+    hostname: galera1
+    command: ["--wsrep-node-name=galera1", "--wsrep-node-address=galera1"]
+    environment:
+      <<: *env
+      BOOTSTRAP: "1"
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./config/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - certs-galera1:/certs:ro
+      - data-galera1:/var/lib/mysql
+    ports: ["127.0.0.1:33061:3306"]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+
+  # Nodes start one after another, so only one state transfer runs at a time.
+  galera2:
+    <<: *node
+    hostname: galera2
+    command: ["--wsrep-node-name=galera2", "--wsrep-node-address=galera2"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./config/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - certs-galera2:/certs:ro
+      - data-galera2:/var/lib/mysql
+    ports: ["127.0.0.1:33062:3306"]
+    depends_on:
+      galera1: { condition: service_healthy }
+
+  galera3:
+    <<: *node
+    hostname: galera3
+    command: ["--wsrep-node-name=galera3", "--wsrep-node-address=galera3"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./config/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - certs-galera3:/certs:ro
+      - data-galera3:/var/lib/mysql
+    ports: ["127.0.0.1:33063:3306"]
+    depends_on:
+      galera2: { condition: service_healthy }
+
+  client:
+    image: mariadb:12.3.4
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    volumes:
+      - certs-client:/certs:ro
+    depends_on:
+      galera3: { condition: service_healthy }
+
+volumes:
+  ca:
+  certs-galera1:
+  certs-galera2:
+  certs-galera3:
+  certs-client:
+  data-galera1:
+  data-galera2:
+  data-galera3:

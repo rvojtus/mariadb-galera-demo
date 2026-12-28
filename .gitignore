@@ -1,0 +1,4 @@
+client-certs/
+experiments/results/*.pcap
+experiments/results/galera-plain.cnf
+experiments/results/*.log

@@ -1,0 +1,17 @@
+# Override for experiments: no published ports, configuration file selectable.
+services:
+  galera1:
+    ports: !reset []
+    volumes:
+      - ${LAB_CNF:-./config/galera.cnf}:/etc/mysql/conf.d/galera.cnf:ro
+  galera2:
+    ports: !reset []
+    volumes:
+      - ${LAB_CNF:-./config/galera.cnf}:/etc/mysql/conf.d/galera.cnf:ro
+  galera3:
+    ports: !reset []
+    volumes:
+      - ${LAB_CNF:-./config/galera.cnf}:/etc/mysql/conf.d/galera.cnf:ro
+  certs:
+    volumes:
+      - ./experiments:/experiments:ro

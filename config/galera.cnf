@@ -1,0 +1,36 @@
+[mariadbd]
+bind-address              = 0.0.0.0
+binlog_format             = ROW
+default_storage_engine    = InnoDB
+innodb_autoinc_lock_mode  = 2
+skip-name-resolve
+
+# --- TLS for SQL clients (db-ca) --------------------------------------------
+ssl_ca                    = /certs/db-ca.pem
+ssl_cert                  = /certs/server.pem
+ssl_key                   = /certs/server.key
+tls_version               = TLSv1.3
+require_secure_transport  = ON
+
+# --- Galera -----------------------------------------------------------------
+wsrep_on                  = ON
+wsrep_provider            = /usr/lib/galera/libgalera_smm.so
+wsrep_cluster_name        = x509-demo
+wsrep_cluster_address     = gcomm://galera1,galera2,galera3
+wsrep_sst_method          = mariabackup
+# "user:" with an empty password: mariabackup logs in over the unix socket as
+# mysql@localhost. (Left unset, MariaDB would create a temporary password user.)
+wsrep_sst_auth            = "mysql:"
+
+# Replication + IST: mutual TLS between nodes (cluster-ca)
+wsrep_provider_options    = "socket.ssl=yes;socket.ssl_ca=/certs/cluster-ca.pem;socket.ssl_cert=/certs/cluster.pem;socket.ssl_key=/certs/cluster.key"
+
+# SST (full copy of the data directory): mutual TLS too (cluster-ca).
+# The t* names are required here: ssl-ca/ssl-cert/ssl-key from [mariadbd] above
+# would override same-named options in [sst].
+[sst]
+encrypt                   = 3
+ssl-mode                  = VERIFY_IDENTITY
+tca                       = /certs/cluster-ca.pem
+tcert                     = /certs/cluster.pem
+tkey                      = /certs/cluster.key

@@ -1,0 +1,50 @@
+################ A: node (cluster-ca) certificates expire
+before expiry: size=3 | serial=3047BD62E2A4F21CCB08DB2A9D82F4910BE22E10 notAfter=Dec 27 20:20:35 2026 GMT issuer=CN = Demo Cluster CA 
+--- A1 running cluster, certificates now expired
+size=3
+galera1=running/healthy galera2=running/healthy galera3=running/healthy 
+write on galera1: OK 
+read on galera3:  OK 1
+--- A2 restart one node
+galera3 did NOT rejoin in 90 s
+size seen by galera1=2
+galera1=running/healthy galera2=running/healthy galera3=exited/ 
+galera3-1  | 2026-12-27 20:20:56 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera3-1  | 2026-12-27 20:20:56 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera3-1  | 2026-12-27 20:20:56 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera3-1  | 2026-12-27 20:20:56 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+galera3-1  | 2026-12-27 20:20:57 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera3-1  | 2026-12-27 20:20:58 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera1-1  | 2026-12-27 20:20:56 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+galera1-1  | 2026-12-27 20:20:57 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+galera1-1  | 2026-12-27 20:20:59 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+write on galera1: OK 
+--- A3 stop and start the whole cluster
+galera1 bootstrapped
+galera2 did NOT join
+galera1=running/healthy galera2=exited/ galera3=exited/ 
+galera2-1  | 2026-12-27 20:22:33 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera2-1  | 2026-12-27 20:22:33 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera2-1  | 2026-12-27 20:22:33 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+galera2-1  | 2026-12-27 20:22:34 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera2-1  | 2026-12-27 20:22:35 0 [Note] WSREP: Failed to establish connection: certificate verify failed (SSL routines): certificate has expired
+galera2-1  | 2026-12-27 20:22:35 0 [Note] WSREP: Failed to establish connection: sslv3 alert certificate expired (SSL routines)
+--- A4 recovery: issue new certificates, start the failed nodes
+size=3
+galera1=running/healthy galera2=running/healthy galera3=running/starting 
+
+
+################ B: SQL (db-ca) server and client certificates expire
+before expiry: OK connected
+--- B1 after expiry
+new connection:   FAILED: ERROR 2026 (HY000): TLS/SSL error: certificate has expired
+old session:      0 session still usable 
+local root:       FAILED: ERROR 2026 (HY000): TLS/SSL error: certificate has expired
+root --skip-ssl:  OK ok
+cluster size=3
+container health: galera1=running/unhealthy galera2=running/unhealthy galera3=running/unhealthy 
+--- B2 new server certificate only, reloaded with FLUSH SSL over the socket
+local root:          OK ok
+expired client cert: FAILED: ERROR 2026 (HY000): TLS/SSL error: sslv3 alert certificate expired
+--- B3 new client certificate too
+new connection:      OK connected

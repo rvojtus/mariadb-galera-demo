@@ -1,0 +1,33 @@
+== R1 new node certificates (same CA), FLUSH SSL
+   before: serial=2D3794193C03593EDA9D8E3881B338BBFF7BDA04 notAfter=Mar 31 20:40:03 2029 GMT issuer=CN = Demo Cluster CA 
+   after:  serial=1CC86B223C5952D095C9673D35679A739990A192 notAfter=Feb 25 20:40:52 2027 GMT issuer=CN = Demo Cluster CA 
+   cluster size=3 | writes so far: ok=48 failed=0
+== R2 new SQL server certificates (same CA), FLUSH SSL
+   before: serial=35F1E0DE21EF9DBE1456B89AA7AF0AE4FFDDEC59 notAfter=Mar 31 20:40:03 2029 GMT issuer=CN = Demo DB CA 
+   after:  serial=2A594E342678121229DB13420B240C64B75750F4 notAfter=Feb 25 20:40:59 2027 GMT issuer=CN = Demo DB CA 
+   cluster size=3 | writes so far: ok=81 failed=0
+== R3 replace the cluster CA: trust both, reissue, trust new only
+   cluster size=3 | writes so far: ok=113 failed=0
+   cluster size=3 | writes so far: ok=147 failed=0
+   now:    serial=588F7074502F38E3DBCF7A97F0316E89472C1A80 notAfter=Mar 31 20:41:14 2029 GMT issuer=CN = Demo Cluster CA G2 
+   cluster size=3 | writes so far: ok=178 failed=0
+== R4 replace the DB CA: clients first, then servers, then client certificates
+   cluster size=3 | writes so far: ok=213 failed=0
+   cluster size=3 | writes so far: ok=246 failed=0
+   cluster size=3 | writes so far: ok=249 failed=0
+   now:    serial=53ECF5D573AB00B6F7B590D861BD7058B948B159 notAfter=Mar 31 20:41:37 2029 GMT issuer=CN = Demo DB CA G2 
+   cluster size=3 | writes so far: ok=281 failed=0
+== Old certificates
+   old client certificate on 3306: FAILED: ERROR 2026 (HY000): TLS/SSL error: tlsv1 alert unknown ca
+   old node certificate on 4567, after FLUSH SSL only: accepted
+== R5 rolling restart to drop the old cluster CA
+   galera3 rejoined
+   galera2 rejoined
+   galera1 rejoined
+   old node certificate on 4567, after restart: alert unknown ca
+writer: ok=340 failed=0
+      7 ERROR 2002 (HY000): Can't connect to server on 'galera1' (115)
+      1 ERROR 2005 (HY000): Unknown server host 'galera1' (-2)
+== Full state transfer with the new certificates
+   SST to galera3 succeeded
+   cluster size=3

@@ -1,0 +1,8 @@
+== tls-off
+  port 4567 replication      50464 bytes, marker readable 2 times
+  port 4444 SST           56778566 bytes, marker readable 1 times
+  port 4568 IST               1480 bytes, marker readable 2 times
+== tls-on
+  port 4567 replication      68334 bytes, marker readable 0 times
+  port 4444 SST           56948482 bytes, marker readable 0 times
+  port 4568 IST               9639 bytes, marker readable 0 times
