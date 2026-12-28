@@ -4,6 +4,12 @@ Three MariaDB 12.3.4 nodes in a Galera cluster. No password is defined anywhere:
 clients authenticate with certificates, nodes authenticate each other with
 certificates, and local administration uses the unix socket.
 
+## Requirements
+
+- Linux or macOS
+- Docker running, with Docker Compose v2.24 or newer
+- `python3` on the host, only for the encryption and benchmark experiments
+
 Full report: [Slovenčina](docs/report.sk.md) · [Čeština](docs/report.cs.md) · [English](docs/report.en.md)
 
 ## Run
