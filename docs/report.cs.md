@@ -133,6 +133,25 @@ Rozdíl u zápisů je menší než rozptyl mezi běhy bez TLS, proto není třeb
 
 Podmínky měření: všechny tři uzly běžely na jednom počítači v Docker Desktop (8 CPU). Čísla proto vypovídají o relativním rozdílu, ne o produkčním výkonu. Síťová latence mezi uzly se neměřila. Skript: `experiments/benchmark.sh`.
 
+## Porovnání s hesly
+
+Tento přístup není lepší ve všem. Odstraňuje sdílená a uhodnutelná tajemství, ale přidává správu certifikátů.
+
+| Hledisko | Hesla | Certifikáty a Unix socket |
+| --- | --- | --- |
+| Tajemství na disku | heslo v čitelné podobě v konfiguraci nebo v proměnné prostředí | soukromý klíč je stále soubor, práva k souborům jsou stejně důležitá |
+| Přenos po síti | závisí na autentizačním pluginu, ochranu zajistí TLS | soukromý klíč se neposílá |
+| Hádání a opakované použití | slabé nebo sdílené heslo lze uhodnout či zneužít jinde | uhodnout klíč je prakticky nemožné |
+| Platnost | neomezená, pokud ji neurčí politika | omezená, expirace však může způsobit výpadek |
+| Odebrání přístupu | změna hesla nebo zrušení účtu | SQL účet lze zrušit, pro uzly je třeba změnit CA nebo použít seznamy odvolaných certifikátů |
+| Provozní náročnost | nízká | PKI, sledování expirace a rotace |
+
+Mezi uzly hesla nejsou rovnocennou alternativou. Replikace Galery nemá přihlášení heslem, uzly se ověřují jen certifikáty. Heslo se tradičně používalo pro SST, zapsané ve `wsrep_sst_auth`.
+
+Ukradený soukromý klíč poslouží útočníkovi stejně jako ukradené heslo, dokud certifikát neexpiruje nebo se nezablokuje. Nejjasnější přínos má Unix socket pro lokálního správce a zálohování, kde neexistuje žádné tajemství k ukradení.
+
+Expiraci a Unix socket ověřily testy této práce. Tvrzení o hádání hesel, přenosu po síti a seznamech odvolaných certifikátů vycházejí z obecných znalostí a netestovala se.
+
 ## Provozní kompromisy a závěr
 
 Bezheslové mTLS odstraňuje obě slabiny z úvodu při malé režii. Cenou je, že dostupnost clusteru začne záviset na správě certifikátů.

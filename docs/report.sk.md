@@ -133,6 +133,25 @@ Rozdiel pri zápisoch je menší než rozptyl medzi behmi bez TLS, preto ho netr
 
 Podmienky merania: všetky tri uzly bežali na jednom počítači v Docker Desktop (8 CPU). Čísla preto vypovedajú o relatívnom rozdiele, nie o produkčnom výkone. Sieťová latencia medzi uzlami sa nemerala. Skript: `experiments/benchmark.sh`.
 
+## Porovnanie s heslami
+
+Tento prístup nie je lepší vo všetkom. Odstraňuje zdieľané a uhádnuteľné tajomstvá, ale pridáva správu certifikátov.
+
+| Hľadisko | Heslá | Certifikáty a Unix socket |
+| --- | --- | --- |
+| Tajomstvo na disku | heslo v čitateľnej podobe v konfigurácii alebo v premennej prostredia | súkromný kľúč je stále súbor, práva k súborom sú rovnako dôležité |
+| Prenos po sieti | závisí od autentifikačného pluginu, ochranu zabezpečí TLS | súkromný kľúč sa neposiela |
+| Hádanie a opakované použitie | slabé alebo zdieľané heslo sa dá uhádnuť či zneužiť inde | uhádnuť kľúč je prakticky nemožné |
+| Platnosť | neobmedzená, ak ju neurčí politika | obmedzená, expirácia však môže spôsobiť výpadok |
+| Odobratie prístupu | zmena hesla alebo zrušenie účtu | SQL účet sa dá zrušiť, pre uzly treba zmeniť CA alebo použiť zoznamy odvolaných certifikátov |
+| Prevádzková náročnosť | nízka | PKI, sledovanie expirácie a rotácia |
+
+Medzi uzlami heslá nie sú rovnocennou alternatívou. Replikácia Galery nemá prihlásenie heslom, uzly sa overujú len certifikátmi. Heslo sa tradične používalo pre SST, zapísané v `wsrep_sst_auth`.
+
+Ukradnutý súkromný kľúč poslúži útočníkovi rovnako ako ukradnuté heslo, kým certifikát neexpiruje alebo sa nezablokuje. Najjasnejší prínos má Unix socket pre lokálneho správcu a zálohovanie, kde neexistuje žiadne tajomstvo na ukradnutie.
+
+Expiráciu a Unix socket overili testy tejto práce. Tvrdenia o hádaní hesiel, prenose po sieti a zoznamoch odvolaných certifikátov vychádzajú zo všeobecných znalostí a netestovali sa.
+
 ## Prevádzkové kompromisy a záver
 
 Bezheslové mTLS odstraňuje obe slabiny z úvodu pri malej réžii. Cenou je, že dostupnosť klastra začne závisieť od správy certifikátov.

@@ -133,6 +133,25 @@ The difference in writes is smaller than the spread between runs without TLS, so
 
 Measurement conditions: all three nodes ran on one computer in Docker Desktop (8 CPUs). The numbers therefore describe the relative difference, not production performance. Network latency between nodes was not measured. Script: `experiments/benchmark.sh`.
 
+## Comparison with passwords
+
+This approach is not better in every respect. It removes shared and guessable secrets, but adds certificate management.
+
+| Aspect | Passwords | Certificates and Unix socket |
+| --- | --- | --- |
+| Secret on disk | a password in plaintext in the configuration or an environment variable | the private key is still a file, so file permissions matter just as much |
+| Network transfer | depends on the authentication plugin, TLS provides the protection | the private key is never sent |
+| Guessing and reuse | a weak or shared password can be guessed or abused elsewhere | guessing a key is practically impossible |
+| Validity | unlimited unless a policy sets a limit | limited, but expiry can cause an outage |
+| Revoking access | change the password or drop the account | a SQL account can be dropped, nodes need a CA change or certificate revocation lists |
+| Operating effort | low | PKI, expiry monitoring and rotation |
+
+Between nodes, passwords are not an equivalent alternative. Galera replication has no password login, so nodes are authenticated only by certificates. A password was traditionally used for SST, written in `wsrep_sst_auth`.
+
+A stolen private key serves an attacker as well as a stolen password until the certificate expires or is blocked. The Unix socket gives the clearest gain, for the local administrator and backups, where there is no secret to steal.
+
+Expiry and the Unix socket were verified by the tests in this work. The statements about password guessing, network transfer and certificate revocation lists come from general knowledge and were not tested.
+
 ## Operational trade-offs and conclusion
 
 Passwordless mTLS removes both weaknesses described in the introduction at a small overhead. The price is that cluster availability now depends on certificate management.
